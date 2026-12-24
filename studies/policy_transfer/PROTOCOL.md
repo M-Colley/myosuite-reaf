@@ -17,7 +17,7 @@ The [validation](../../docs/VALIDATION_PROTOCOL.md) compared single steps from e
 | Task | the six tasks below |
 | Seed | 1 to 5 |
 
-This gives 60 policies. MyoSuite is pinned to `f15e0003`, the commit of the validation. `myosuite-reaf` is `79c6be45`.
+This gives 60 policies. MyoSuite is pinned to `f15e0003`, the commit of the validation, with MuJoCo and MuJoCo Warp 3.17.0. `myosuite-reaf` is `79c6be45`.
 
 | Task | Muscles | Reason | PPO iterations | Steps per world and iteration | Discount |
 | :--- | ---: | :--- | ---: | ---: | ---: |
@@ -60,6 +60,12 @@ The evaluator with MuJoCo 4 separates the causes. `myosuite-reaf` against MyoSui
 - The success rate of a policy has a standard error of up to 0.05 with 100 episodes. The gap is less affected, because the episodes are paired.
 - Five seeds detect only large differences in training success between the simulators. The study does not test such differences.
 - The fatigue, sarcopenia and reafferentation variants are not covered.
+
+## Changes before the first run
+
+Short timing runs with a separate seed (0) preceded this change. No policy of the study had been trained.
+
+1. MyoSuite uses MuJoCo and MuJoCo Warp 3.17.0. `mjlab` 1.6 limits both to 3.11. MuJoCo Warp 3.11 computes wrong lengths for some tendons that wrap on the inside of a geometry ([mujoco_warp#1713](https://github.com/google-deepmind/mujoco_warp/issues/1713), fixed in 3.16). We compared MuJoCo and MuJoCo Warp in 512 random poses per task, with joint angles drawn uniformly from their limits and MuJoCo Warp on its CPU device. With 3.11, the error exceeds 0.1 mm in 31 % of the poses of the hand and arm tasks and reaches 21 mm and 42 mm. The other four tasks stay below 0.03 mm. With 3.17.0 and 4.2.0, all six tasks stay below 0.001 mm. MyoSuite policies would otherwise train with a simulator error that is absent in the evaluation. The results therefore do not cover the hand and arm tasks of a default `myosuite[mjlab]` installation. `check_tendons.py` repeats the comparison.
 
 ## Changes after the first run
 
