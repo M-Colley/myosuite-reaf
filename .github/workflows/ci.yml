@@ -21,10 +21,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -32,9 +32,8 @@ jobs:
         shell: bash
         run: |
           uv venv --python 3.13
-          printf 'mujoco[sysid]>=4.0.0\n' > "$RUNNER_TEMP/uv-overrides.txt"
           uv pip install torch --index-url https://download.pytorch.org/whl/cpu
-          uv pip install -e ".[dev]" --override "$RUNNER_TEMP/uv-overrides.txt"
+          uv pip install -e ".[dev]"
 
       - name: Lint and format check
         shell: bash
