@@ -18,7 +18,6 @@ from pathlib import Path
 import torch
 
 from myosuite_reaf import EnvConfig, ensure_windows_fcntl_shim, register_with_playground
-from myosuite_reaf.tasks.registry import get_registered_task
 
 
 def parse_args() -> argparse.Namespace:
@@ -78,7 +77,6 @@ def main() -> None:
     from mujoco_playground._src.rl.rsl_rl import vecenv_wrapper
     from rsl_rl.runners import OnPolicyRunner
 
-    entry = get_registered_task(args.env)
     pg_entry = env_registry.get(args.env)
     runner_cfg = pg_entry.runner_cfg
     nworld = int(args.num_envs or runner_cfg.nworld)
@@ -98,7 +96,6 @@ def main() -> None:
     vec_env = vecenv_wrapper.RslRlVecEnvWrapper(
         reaf_env,
         cfg=runner_cfg.vecenv_wrapper_cfg,
-        max_episode_length=entry.max_episode_steps,
     )
     vec_env.seed(args.seed)
 
