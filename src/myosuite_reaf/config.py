@@ -245,6 +245,11 @@ class EnvConfig:
             )
         if not isinstance(self.features, tuple):
             object.__setattr__(self, "features", tuple(self.features))
+        if sum(isinstance(f, SarcopeniaSpec) for f in self.features) > 1:
+            raise ValueError(
+                "Sarcopenia is already applied: pass at most one SarcopeniaSpec "
+                "(myoSarc* IDs include one)."
+            )
 
     def resolved_device(self) -> str:
         """Resolve the target XPU device string."""
