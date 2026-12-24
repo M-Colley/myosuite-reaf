@@ -113,6 +113,7 @@ from myosuite_reaf import (
     ExcitationStageWrapper,
     FatigueWrapper,
     LowPassStage,
+    MotorNoiseCfg,
     MotorNoiseWrapper,
     ReafferentationWrapper,
     SarcopeniaWrapper,
@@ -121,7 +122,7 @@ from myosuite_reaf import (
 
 env = make_env("myoHandPoseFixed-v0", impl="cpp", seed=0)
 env = SarcopeniaWrapper(env, force_scale=0.5)              # 50% peak muscle strength reduction
-env = MotorNoiseWrapper(env, {"k_sd": 0.103, "k_const": 0.018})
+env = MotorNoiseWrapper(env, MotorNoiseCfg.van_beers_2004())
 env = FatigueWrapper(env, fatigue_reset_random=False)      # 3CC-r active/fatigued/resting pools
 env = ReafferentationWrapper(env, "EIP_r", "EPL_r")        # Tendon-transfer rerouting
 env = ExcitationStageWrapper(env, lambda: LowPassStage(alpha=0.3))
