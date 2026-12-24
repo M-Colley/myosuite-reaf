@@ -41,6 +41,7 @@ _WALK_HIP_AMPLITUDE: float = 0.8
 _WALK_REF_ROT_SCALE: float = 5.0
 _WALK_JOINT_ANGLE_SCALE: float = 5.0
 _LOCOMOTION_VEL_TOL: float = 0.5
+_LOCOMOTION_SOLVED_WINDOW_S: float = 1.0
 
 
 class WalkFeatureProducer(FeatureProducer):
@@ -51,6 +52,7 @@ class WalkFeatureProducer(FeatureProducer):
         name: str = "walk_features",
         *,
         body_mass: np.ndarray,
+        body_rootid: np.ndarray,
         torso_id: int,
         pelvis_id: int,
         talus_l_id: int,
@@ -71,6 +73,12 @@ class WalkFeatureProducer(FeatureProducer):
         self._device = torch.device(xpu_device)
         self._mass = torch.as_tensor(body_mass, dtype=torch.float32, device=self._device)
         self._total_mass = self._mass.sum()
+        # (nbody, nbody) weights: row b averages xipos over the kinematic tree of body b.
+        same_root = np.equal.outer(body_rootid, body_rootid) * np.asarray(body_mass)
+        same_root = same_root / np.maximum(same_root.sum(axis=1, keepdims=True), 1e-12)
+        self._root_com_weights = torch.as_tensor(
+            same_root, dtype=torch.float32, device=self._device
+        )
         self._torso_id = int(torso_id)
         self._pelvis_id = int(pelvis_id)
         self._left_id = int(talus_l_id)
@@ -88,6 +96,22 @@ class WalkFeatureProducer(FeatureProducer):
         self._max_rot = float(max_rot)
         self._hip_period = float(hip_period)
         self._ctrl_dt = float(ctrl_dt)
+        self._solved_steps = max(1, math.ceil(_LOCOMOTION_SOLVED_WINDOW_S / ctrl_dt - 1e-9))
+        self._last_step = torch.zeros(nworld, device=self._device)
+        self._streak = torch.zeros(nworld, device=self._device)
+
+    def _update_streak(self, step: torch.Tensor, on_target: torch.Tensor) -> torch.Tensor:
+        """Count consecutive on-target control steps per world, 0 at a reset.
+
+        Producing features twice for one step does not change the count. A jump of the
+        clock, such as RSL-RL's random initial episode length, starts a new count.
+        """
+        previous = torch.where(step == self._last_step + 1, self._streak, 0.0)
+        streak = (previous + 1.0) * on_target
+        streak = torch.where(step == self._last_step, self._streak, streak)
+        streak = torch.where(step == 0, 0.0, streak)
+        self._last_step, self._streak = step, streak
+        return streak
 
     @property
     def name(self) -> str:
@@ -116,6 +140,7 @@ class WalkFeatureProducer(FeatureProducer):
             "walk/ref_rot": specs.Array(shape=(), dtype=np.float32),
             "walk/joint_angle_rew": specs.Array(shape=(), dtype=np.float32),
             "walk/fallen": specs.Array(shape=(), dtype=np.float32),
+            "walk/on_target": specs.Array(shape=(), dtype=np.float32),
             "walk/solved": specs.Array(shape=(), dtype=np.float32),
         }
 
@@ -133,8 +158,12 @@ class WalkFeatureProducer(FeatureProducer):
         height_vec = com[:, 2:3]
         height = com[:, 2]
 
-        com_cvel = (self._mass[None, :, None] * (-cvel)).sum(dim=1) / self._total_mass
-        com_vel = com_cvel[:, 3:5]
+        # The linear part of cvel is taken at the centre of mass of the kinematic tree.
+        # Move it to each body's own centre of mass before averaging, as MyoSuite does
+        # (com_linear_velocity). Negated, because the model faces -y.
+        root_com = torch.einsum("bk,wkx->wbx", self._root_com_weights, xipos)
+        linear = cvel[..., 3:] + torch.linalg.cross(cvel[..., :3], xipos - root_com)
+        com_vel = -(self._mass[None, :, None] * linear).sum(dim=1)[:, :2] / self._total_mass
         vx, vy = com_vel[:, 0], com_vel[:, 1]
 
         torso_angle = xquat[:, self._torso_id]
@@ -177,7 +206,8 @@ class WalkFeatureProducer(FeatureProducer):
         joint_angle_rew = torch.exp(-_WALK_JOINT_ANGLE_SCALE * hip_angle_mag)
 
         vel_err = torch.hypot(self._target_x_vel - vx, self._target_y_vel - vy)
-        solved = ((vel_err < _LOCOMOTION_VEL_TOL) & (~fallen_bool)).float()
+        on_target = ((vel_err < _LOCOMOTION_VEL_TOL) & (~fallen_bool)).float()
+        solved = (self._update_streak(steps, on_target) >= self._solved_steps).float()
 
         return {
             "walk/com_vel": com_vel,
@@ -191,6 +221,7 @@ class WalkFeatureProducer(FeatureProducer):
             "walk/ref_rot": ref_rot,
             "walk/joint_angle_rew": joint_angle_rew,
             "walk/fallen": fallen,
+            "walk/on_target": on_target,
             "walk/solved": solved,
         }
 
@@ -473,6 +504,7 @@ def build_walk_env_config(
             "walk_features": flat_scene.Component(
                 WalkFeatureProducer,
                 body_mass=np.asarray(mj_model.body_mass, dtype=np.float32),
+                body_rootid=np.asarray(mj_model.body_rootid),
                 torso_id=int(mj_model.body("torso").id),
                 pelvis_id=int(mj_model.body("pelvis").id),
                 talus_l_id=int(mj_model.body("talus_l").id),
@@ -490,6 +522,7 @@ def build_walk_env_config(
         rewards=reward_defs,
         metrics={
             "solved": flat_scene.Metric("walk/solved"),
+            "on_target": flat_scene.Metric("walk/on_target"),
         },
         terminations={
             "fallen": flat_scene.Term(_term_fallen),

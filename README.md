@@ -238,8 +238,20 @@ pytest -v -m "not cuda"
 
 # Throughput & cross-version (MuJoCo 3 vs MuJoCo 4) probes
 python scripts/benchmark_throughput.py
-python scripts/probe_mj3_vs_mj4.py
+python scripts/probe_mj3_vs_mj4.py --mj3-python <python of a MyoSuite environment>
+python scripts/check_myosuite_interface.py --myosuite-python <python of a MyoSuite environment>
 ```
+
+### Compatibility with MyoSuite
+
+Checked on 2026-12-24 with MuJoCo 4.2.0, `reaf-sim` 1.1.1, `playground` 1.1.1, `gymnasium` 1.4.0 and `torch` 2.15.0:
+
+- All 59 environments have the same spaces, episode length, joints, actuators and peak muscle forces as MyoSuite 3.1.0 and MyoSuite `dev` (`9e80ef3d`).
+- Observations and rewards of the pose and reach tasks in the cross-version probe match both MyoSuite versions within `2e-5`.
+- `myoLegWalk-v0` and its variants follow `dev`. MyoSuite changed two rules there after 3.1.0. The centre of mass velocity now equals MuJoCo's subtree velocity. `solved` requires one second on target instead of one control step. Policies and scores from the 3.1.0 walking task are therefore not directly comparable.
+- The walking trajectories also differ between MuJoCo 3 and 4, because the tendon wrapping of the rectus femoris differs (Finding 14 in the [report](DOGFOODING_REPORT.md)).
+
+`reaf-sim` and `playground` limit `torch` to versions below 2.16 and `warp-lang` to versions below 1.20.1.
 
 ---
 
