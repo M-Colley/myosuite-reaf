@@ -29,7 +29,7 @@ The reference setup generates the episodes. Before every control step, all setup
 
 1. Two episodes over the full horizon or until termination. One uses independent uniform actions. The other holds each action for 10 steps and exceeds the action limits by up to 20 %, to cover clipping.
 2. 40 episodes of up to 4 steps with targets (pose, reach) or root height and yaw (walk) placed on both sides of the success and failure thresholds.
-3. Walk only: 110 steps at the target velocity with an interruption, to cover the one-second success rule.
+3. Walk only: 211 steps at the target velocity with an interruption, to cover the one-second success rule.
 4. One step from a diverging state (`qvel` = 1e11), to cover the termination after a failed simulation. Only `terminated` and a reward of at most 0 are checked.
 
 The first episode is also replayed without overwriting the state. This free-running error is descriptive, because contact dynamics amplify rounding errors.
@@ -56,4 +56,6 @@ An environment passes if observations, state, rewards, `terminated`/`truncated`/
 
 ## Changes after the first run
 
-None.
+1. Item 3 used 110 steps. One control step of the walk task lasts 0.01 s, so the one-second rule was never reached. It now uses 211 steps. This adds coverage and changes no tolerance.
+2. `ms_native` against `reference` was added. It gives the joint effect of both versions, because the `myo-sim` and MuJoCo effects cancel each other in the arm task.
+3. A second analysis was added for environments that exceed a tolerance. It was added after one environment exceeded the observation tolerance in 1 of 338 steps. MyoSuite repeats the episodes with the controls that `myosuite-reaf` computed. The verdict is `rounding` if these controls differ from MyoSuite's by at most 5e-7, MyoSuite then reproduces all outputs within the tolerance, and the reset checks pass. Otherwise it is `fail`. No tolerance changed, and `rounding` is reported separately from `pass`.

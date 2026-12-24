@@ -208,6 +208,8 @@ Verified across 9 anatomical & actuation families over 10 control steps (`100` p
 | `myoTorsoExoPoseFixed-v0` | `4.40e-07` | `1.45e-07` | `4.40e-07` | `0.00e+00` | `1.19e-07` |
 | `myoLegWalk-v0` | `1.88e-05` | `1.91e-07` | `5.46e-05` | `4.36e-05` | `9.54e-07` |
 
+The `myoLegWalk-v0` rows here and below were measured before the ground of the walk task was corrected.
+
 ### Throughput Scaling (`NVIDIA GeForce RTX 4070 Ti SUPER` 16 GiB, `substeps=10`)
 
 Measured end-to-end through the full `reaf-sim` `Environment.step()` loop (including `ExcitationPipelineProcessor`, `SyncForwardDevice`, observation assembly, rewards, and auto-resets) via [`scripts/benchmark_throughput.py`](scripts/benchmark_throughput.py):
@@ -223,7 +225,7 @@ Measured end-to-end through the full `reaf-sim` `Environment.step()` loop (inclu
 
 ## Testing & Verification
 
-The test suite contains **45 automated tests** covering upstream `reaf-sim` / `mujoco_playground` bug reproducers, device/excitation pipeline mechanics, Gymnasium contract invariants, CPU-vs-Warp numerical parity, and end-to-end 512-world GPU PPO policy improvement:
+The test suite covers upstream `reaf-sim` / `mujoco_playground` bug reproducers, device/excitation pipeline mechanics, Gymnasium contract invariants, CPU-vs-Warp numerical parity, and end-to-end 512-world GPU PPO policy improvement:
 
 ```bash
 # Lint & formatting
@@ -244,12 +246,23 @@ python scripts/check_myosuite_interface.py --myosuite-python <python of a MyoSui
 
 ### Compatibility with MyoSuite
 
-Checked on 2026-12-24 with MuJoCo 4.2.0, `reaf-sim` 1.1.1, `playground` 1.1.1, `gymnasium` 1.4.0 and `torch` 2.15.0:
+`scripts/validation` replays the same states and actions in MyoSuite and in this package, for all 59 environments. It compares observations, rewards, terminations, resets and muscle conditions. The [protocol](docs/VALIDATION_PROTOCOL.md) with the tolerances was fixed before the first run.
 
-- All 59 environments have the same spaces, episode length, joints, actuators and peak muscle forces as MyoSuite 3.1.0 and MyoSuite `dev` (`9e80ef3d`).
-- Observations and rewards of the pose and reach tasks in the cross-version probe match both MyoSuite versions within `2e-5`.
-- `myoLegWalk-v0` and its variants follow `dev`. MyoSuite changed two rules there after 3.1.0. The centre of mass velocity now equals MuJoCo's subtree velocity. `solved` requires one second on target instead of one control step. Policies and scores from the 3.1.0 walking task are therefore not directly comparable.
-- The walking trajectories also differ between MuJoCo 3 and 4, because the tendon wrapping of the rectus femoris differs (Finding 14 in the [report](DOGFOODING_REPORT.md)).
+Result against MyoSuite `dev` (`f15e0003`) on 2026-12-24, on the CPU with MuJoCo 4.2.0 and `myo-sim` 0.3.0 in both packages ([full table](docs/validation/results.md)):
+
+- 58 environments pass. The largest error is 0.18 of the tolerance.
+- `myoFatiFingerPoseRandom-v0` exceeds the observation tolerance in 1 of 338 steps, by a factor of 2.1. The cause is `float32` rounding of the muscle controls. MyoSuite gives the same output when it receives the rounded controls.
+- The [first run](docs/validation/results_first_run.md) found five porting errors, now corrected: the ground of the walk task, the fatigue rates, the passive force with sarcopenia, the inertia of the elbow payload, and failed simulations that did not end the episode. **Policies and scores from earlier versions of the `myoFati*`, `myoSarc*` and walk environments and of `myoElbowPose1D6MExoRandom-v0` are not comparable with the current ones.**
+- MuJoCo 3 and 4 give the same results in all tasks except walking. There, the wrapping of some leg tendons differs in certain poses, mainly of the medial gastrocnemius and the rectus femoris. This affected 0 of 214 steps of the random-action episodes, but 20 to 23 % of the steps at walking speed.
+
+The weekly workflow `validation.yml` repeats the comparison with the current MyoSuite `dev` branch. It fails when MyoSuite changed and this package did not. To run it locally:
+
+```bash
+bash scripts/validation/install_reference.sh .venv-myosuite dev
+python scripts/validation/run.py --reference-python .venv-myosuite/bin/python --out validation
+```
+
+The comparison runs on the CPU. The tests marked `cuda` compare the CPU with the GPU.
 
 `reaf-sim` and `playground` limit `torch` to versions below 2.16 and `warp-lang` to versions below 1.20.1.
 

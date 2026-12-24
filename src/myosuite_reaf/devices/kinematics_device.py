@@ -18,10 +18,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import override
 
+import mujoco
 import numpy as np
 import torch
 from dm_env import specs
-from reaf.simulation.torch._src.core import device
+from reaf.simulation.torch._src.core import device, types
 from reaf.simulation.torch._src.core import simulator as simulator_module
 
 DEFAULT_KINEMATICS_MEASUREMENTS: tuple[str, ...] = (
@@ -29,6 +30,25 @@ DEFAULT_KINEMATICS_MEASUREMENTS: tuple[str, ...] = (
     "qvel",
     "site_xpos",
 )
+
+
+_DIVERGENCE_WARNINGS = (
+    mujoco.mjtWarning.mjWARN_BADQPOS,
+    mujoco.mjtWarning.mjWARN_BADQVEL,
+    mujoco.mjtWarning.mjWARN_BADQACC,
+)
+
+
+def _diverged(simulator: simulator_module.Simulator) -> torch.Tensor:
+    """Per-world flag of a failed simulation, as MyoSuite's ``mj_diverged``."""
+    qpos, qvel = simulator.data.qpos[:], simulator.data.qvel[:]
+    if simulator.impl == types.Impl.CPP:
+        # mj_step resets a failed simulation to qpos0, so only its warnings show the failure.
+        if any(simulator.mj_data.warning[int(w)].number for w in _DIVERGENCE_WARNINGS):
+            return torch.ones(qpos.shape[0], device=qpos.device)
+    state = torch.cat([qpos, qvel], dim=-1)
+    # Written so that NaN counts as diverged.
+    return (~(state.abs() <= mujoco.mjMAXVAL)).any(dim=-1)
 
 
 class KinematicsDevice(device.Device):
@@ -49,7 +69,8 @@ class KinematicsDevice(device.Device):
             name: Device name prefix.
             xpu_device: PyTorch device string injected by ``flat_scene.build_device_layer``.
             measurements: Subset of ``("qpos", "qvel", "joint_range", "site_xpos",
-                "xpos", "xipos", "xquat", "cvel")``.
+                "xpos", "xipos", "xquat", "cvel", "diverged")``. ``diverged`` is 1 once
+                the simulation of a world failed, until its next reset.
             site_ids: Optional subset of site indices for ``site_xpos`` (default: all sites).
             body_ids: Optional subset of body indices for body kinematics (default: all bodies).
         """
@@ -119,6 +140,8 @@ class KinematicsDevice(device.Device):
                 shape = (nbody, 4)
             elif m == "cvel":
                 shape = (nbody, 6)
+            elif m == "diverged":
+                shape = ()
             else:
                 raise KeyError(f"Unsupported KinematicsDevice measurement: {m!r}")
             out[f"{self._name}/{m}"] = specs.Array(shape=shape, dtype=np.float32)
@@ -154,6 +177,8 @@ class KinematicsDevice(device.Device):
                 val = data.xquat[:, self._body_ids]
             elif m == "cvel":
                 val = data.cvel[:, self._body_ids]
+            elif m == "diverged":
+                val = _diverged(simulator)
             else:
                 raise KeyError(m)
             out[f"{self._name}/{m}"] = val.to(dtype=torch.float32)

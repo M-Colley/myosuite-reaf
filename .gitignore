@@ -30,3 +30,6 @@ MUJOCO_LOG.TXT
 Thumbs.db
 .vscode/
 .idea/
+.venv-myosuite/
+MUJOCO_LOG.TXT
+/validation/

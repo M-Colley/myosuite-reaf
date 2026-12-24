@@ -259,7 +259,6 @@ class ExcitationPipelineProcessor(commands_processor.CommandsProcessor):
             mj_model,
             num_envs=self._nworld,
             device=self._xpu_device,
-            use_uniform_params=True,
             muscles=spec.muscles,
         )
         if spec.muscles is None:

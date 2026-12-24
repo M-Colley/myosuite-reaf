@@ -243,7 +243,7 @@ Generated via [`scripts/probe_mj3_vs_mj4.py`](scripts/probe_mj3_vs_mj4.py):
 | `myoLegWalk-v0` | **`2.93e+01`** *(2)* | `1.79e-07` | `1.54e-01` | `0.00e+00` | `9.92e-01` | `4.06e-05` |
 
 *(1) `myoFingerPoseRandom-v0` hits hard tendon/joint limit contacts around step 15 under open-loop sinusoidal excitation where float32 vs float64 contact penetration amplifies velocity sensitivity; over the standard 10-step (100-substep) parity window (`tests/test_cpu_warp_parity.py`), `MJ4 C++ vs Warp Δqpos == 6.59e-06`.*
-*(2) Driven exclusively by `recfem_r` / `recfem_l` spatial tendon wrapping in MuJoCo 4.0.1 (see Finding 14).*
+*(2) Measured on the scene with the pedestal, which MyoSuite does not use for walking. With the corrected ground, the versions differ only in poses where a leg tendon wraps differently, mainly `gasmed`, and `recfem` (Finding 14). See [`docs/validation/results.md`](docs/validation/results.md).*
 
 ### 4.2 End-to-End Throughput (`NVIDIA GeForce RTX 4070 Ti SUPER`, `substeps=10`, `SyncForwardDevice=True`)
 

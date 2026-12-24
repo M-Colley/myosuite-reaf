@@ -40,6 +40,7 @@ from myosuite_reaf.devices import (
     SyncForwardDevice,
 )
 from myosuite_reaf.processors import ExcitationPipelineProcessor
+from myosuite_reaf.tasks.instability import guarded_task_layer
 
 
 class ReachFeatureProducer(FeatureProducer):
@@ -372,11 +373,11 @@ def build_reach_env_config(
         ),
         "kinematics": flat_scene.Component(
             KinematicsDevice,
-            measurements=("qpos", "qvel", "site_xpos"),
+            measurements=("qpos", "qvel", "site_xpos", "diverged"),
         ),
     }
 
-    task_layer = flat_scene.TaskLayer(
+    task_layer = guarded_task_layer(
         command_processors={
             "excitation_pipeline": flat_scene.Component(
                 ExcitationPipelineProcessor,

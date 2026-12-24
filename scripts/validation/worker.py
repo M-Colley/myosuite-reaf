@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 SEED = 20261224
-N_PROBES, PROBE_STEPS, STREAK_STEPS, STREAK_GAP = 40, 4, 110, 55
+N_PROBES, PROBE_STEPS = 40, 4
 DIVERGING_QVEL = 1e11
 
 
@@ -99,6 +99,16 @@ class MyoSuiteSide:
             "solved": bool(terms["solved"]),
             "ctrl": self.data.ctrl.copy(),
         }
+
+    def override_ctrl(self, ctrl: np.ndarray) -> None:
+        """Run the next step with the given controls instead of the computed ones."""
+        original = type(self.host)._apply_action
+
+        def apply(action: np.ndarray) -> None:
+            original(self.host, action)  # still advances the fatigue state
+            self.data.ctrl[:] = ctrl
+
+        self.host._apply_action = apply
 
     def fatigue_state(self) -> np.ndarray:
         f = self.fatigue
@@ -184,7 +194,9 @@ class ReafSide:
 
     def carry_weight(self) -> np.ndarray:
         sim_model = self.sim.model
-        return _carry_weight(self.model, self._np(sim_model.body_mass), self._np(sim_model.geom_size))
+        return _carry_weight(
+            self.model, self._np(sim_model.body_mass), self._np(sim_model.geom_size)
+        )
 
     def close(self) -> None:
         self.env.close()
@@ -221,7 +233,12 @@ def _run_step(side, action: np.ndarray, forced: dict | None) -> dict:
     if forced is not None:
         side.set_state(forced)
     out = side.step(action)
-    return {"pre": pre, "action": action, "fatigue": side.fatigue_state(), "post": side.get_state()} | out
+    return {
+        "pre": pre,
+        "action": action,
+        "fatigue": side.fatigue_state(),
+        "post": side.get_state(),
+    } | out
 
 
 def _start_of(side, seed: int) -> dict:
@@ -310,9 +327,11 @@ def generate(env_id: str) -> dict:
             start["target"] = _shifted_target(side, start, rng, probe)
         episode("probe", seed, start, actions, states)
     if walk:
-        states = [_walk_state(side, rng, on_target=i != STREAK_GAP) for i in range(STREAK_STEPS)]
-        states[STREAK_GAP]["qvel"][1] = 0.0
-        actions = _random_actions(rng, low, high, STREAK_STEPS, False)
+        gap = round(1.0 / side.host.dt) + 5  # just after the one-second success rule applies
+        steps = 2 * gap + 1
+        states = [_walk_state(side, rng, on_target=True) for _ in range(steps)]
+        states[gap]["qvel"][1] = 0.0
+        actions = _random_actions(rng, low, high, steps, False)
         episode("streak", 500, _start_of(side, 500), actions, states)
     start = _start_of(side, 600)
     diverging = side.get_state()
@@ -337,6 +356,19 @@ def replay(side, reference: dict) -> dict:
     return {"episodes": episodes, "free_qpos": np.array(free)}
 
 
+def replay_controls(side: MyoSuiteSide, reference: dict, controls: dict) -> dict:
+    """Replay with the controls recorded in another setup (rounding analysis)."""
+    episodes = []
+    for ep, other in zip(reference["episodes"], controls["episodes"], strict=True):
+        reset_obs = side.reset(seed=ep["start"]["seed"], start=ep["start"])
+        steps = []
+        for s, o in zip(ep["steps"], other["steps"], strict=True):
+            side.override_ctrl(o["ctrl"])
+            steps.append(_run_step(side, s["action"], s["pre"]))
+        episodes.append({"reset_obs": reset_obs, "steps": steps})
+    return {"episodes": episodes}
+
+
 def sample_resets(side, n: int) -> dict[str, np.ndarray]:
     """Stack the initial states of *n* consecutive resets."""
     rows: dict[str, list] = {}
@@ -355,6 +387,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--side", choices=("myosuite", "reaf"), required=True)
     parser.add_argument("--generate", action="store_true")
+    parser.add_argument("--controls", type=Path, help="Replay the controls of this setup.")
     parser.add_argument("--reference", type=Path, required=True, help="Folder of the episodes.")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--resets", type=int, default=1000)
@@ -374,6 +407,12 @@ def main() -> None:
             (args.reference / f"{env_id}.pkl").write_bytes(pickle.dumps(generate(env_id)))
         reference = pickle.loads((args.reference / f"{env_id}.pkl").read_bytes())
         side = make(env_id)
+        if args.controls:
+            controls = pickle.loads((args.controls / f"{env_id}.pkl").read_bytes())
+            result = replay_controls(side, reference, controls)
+            side.close()
+            (args.out / f"{env_id}.pkl").write_bytes(pickle.dumps(result))
+            continue
         result = {"constants": model_constants(side.model)} | replay(side, reference)
         result["resets"] = sample_resets(side, args.resets)
         if "Fati" in env_id:

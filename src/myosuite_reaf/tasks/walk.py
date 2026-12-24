@@ -36,6 +36,7 @@ from myosuite_reaf.devices import (
     SyncForwardDevice,
 )
 from myosuite_reaf.processors import ExcitationPipelineProcessor
+from myosuite_reaf.tasks.instability import guarded_task_layer
 
 _WALK_HIP_AMPLITUDE: float = 0.8
 _WALK_REF_ROT_SCALE: float = 5.0
@@ -484,11 +485,11 @@ def build_walk_env_config(
         ),
         "kinematics": flat_scene.Component(
             KinematicsDevice,
-            measurements=("qpos", "qvel", "xpos", "xipos", "xquat", "cvel"),
+            measurements=("qpos", "qvel", "xpos", "xipos", "xquat", "cvel", "diverged"),
         ),
     }
 
-    task_layer = flat_scene.TaskLayer(
+    task_layer = guarded_task_layer(
         command_processors={
             "excitation_pipeline": flat_scene.Component(
                 ExcitationPipelineProcessor,

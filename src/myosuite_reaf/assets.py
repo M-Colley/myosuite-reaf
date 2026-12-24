@@ -91,17 +91,40 @@ def peak_isometric_force(model: mujoco.MjModel) -> np.ndarray:
     return force
 
 
-def apply_sarcopenia_to_spec(spec: mujoco.MjSpec, force_scale: float = 0.5) -> mujoco.MjSpec:
-    """Scale peak isometric force of every actuator in *spec* in-place."""
-    resolved = peak_isometric_force(spec.compile())
-    for actuator, force in zip(spec.actuators, resolved, strict=True):
-        actuator.gainprm[2] = float(force) * force_scale
-    return spec
+def _passive_peak_force(model: mujoco.MjModel) -> tuple[np.ndarray, np.ndarray]:
+    """Mask of actuators with a passive muscle force, and ``biasprm[:, 2]`` resolved as above."""
+    passive = model.actuator_biastype == mujoco.mjtBias.mjBIAS_MUSCLE
+    force = np.array(model.actuator_biasprm[:, 2], dtype=np.float64)
+    auto = passive & (force < 0.0)
+    if np.any(auto):
+        force[auto] = model.actuator_biasprm[auto, 3] / np.maximum(
+            model.actuator_acc0[auto], mujoco.mjMINVAL
+        )
+    return passive, force
 
 
 def apply_sarcopenia_to_model(model: mujoco.MjModel, force_scale: float = 0.5) -> None:
-    """Scale peak isometric force on a compiled ``MjModel`` in-place."""
-    model.actuator_gainprm[:, 2] = peak_isometric_force(model) * force_scale
+    """Scale the active and passive peak muscle force of a compiled model in-place.
+
+    A smaller muscle loses both, as in MyoSuite's ``apply_sarcopenia_to_model``.
+    """
+    muscle = model.actuator_gaintype == mujoco.mjtGain.mjGAIN_MUSCLE
+    active_force = peak_isometric_force(model)
+    passive, passive_force = _passive_peak_force(model)
+    model.actuator_gainprm[muscle, 2] = active_force[muscle] * force_scale
+    model.actuator_biasprm[passive, 2] = passive_force[passive] * force_scale
+
+
+def apply_sarcopenia_to_spec(spec: mujoco.MjSpec, force_scale: float = 0.5) -> mujoco.MjSpec:
+    """Spec-level :func:`apply_sarcopenia_to_model`: write the scaled forces into *spec*."""
+    model = spec.compile()
+    apply_sarcopenia_to_model(model, force_scale)
+    for actuator, gain, bias in zip(
+        spec.actuators, model.actuator_gainprm, model.actuator_biasprm, strict=True
+    ):
+        actuator.gainprm[2] = float(gain[2])
+        actuator.biasprm[2] = float(bias[2])
+    return spec
 
 
 def build_elbow_spec(*, exo: bool = False) -> mujoco.MjSpec:
@@ -361,7 +384,11 @@ def build_leg_walk_spec() -> mujoco.MjSpec:
     """Build 80-muscle bipedal MyoLeg + rigid torso ``MjSpec`` matching ``myolegs_with_torso.xml``."""
     models_dir = myo_sim.MODELS_DIR.resolve()
     meshdir = models_dir.as_posix().rstrip("/") + "/"
-    scene_path = _absolutize_scene_xml(models_dir / "scene" / "myosuite_scene.xml").as_posix()
+    # The scene with the pedestal has its floor at z=-0.4, so the model would stand on a
+    # cylinder of 1.05 m radius and fall off its edge.
+    scene_path = _absolutize_scene_xml(
+        models_dir / "scene" / "myosuite_scene_noPedestal.xml"
+    ).as_posix()
     rigid_torso_dir = (models_dir / "legacy" / "torso" / "assets").as_posix()
     rigid_torso_assets_xml = _absolutize_scene_xml(
         models_dir / "legacy" / "torso" / "assets" / "myotorso_rigid_assets.xml"
