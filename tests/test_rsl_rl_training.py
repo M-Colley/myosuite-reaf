@@ -24,6 +24,31 @@ def _evaluate_policy_return(vec_env: object, policy: object, steps: int = 40) ->
     return float(total_reward.mean().item())
 
 
+def test_vecenv_wrapper_derives_the_registered_episode_length() -> None:
+    """Runs on the CPU, so CI notices changes of the Playground wrapper interface."""
+    ensure_windows_fcntl_shim()
+    register_with_playground()
+
+    from mujoco_playground._src.rl import env_registry
+    from mujoco_playground._src.rl.rsl_rl import vecenv_wrapper
+
+    env_id = "myoElbowPose1D6MFixed-v0"
+    pg_entry = env_registry.get(env_id)
+    reaf_env = pg_entry.env_builder(
+        nworld=2,
+        device="cpu",
+        impl="warp",
+        config=EnvConfig(impl="warp", num_envs=2, device="cpu", seed=42),
+    )
+    vec_env = vecenv_wrapper.RslRlVecEnvWrapper(
+        reaf_env, cfg=pg_entry.runner_cfg.vecenv_wrapper_cfg
+    )
+    assert vec_env.max_episode_length == get_registered_task(env_id).max_episode_steps
+    _, reward, _, _ = vec_env.step(torch.zeros(2, vec_env.num_actions))
+    assert torch.isfinite(reward).all()
+    vec_env.close()
+
+
 @pytest.mark.cuda
 @pytest.mark.slow
 def test_playground_registry_and_rsl_rl_gpu_ppo_improves_return() -> None:
@@ -38,7 +63,6 @@ def test_playground_registry_and_rsl_rl_gpu_ppo_improves_return() -> None:
     from rsl_rl.runners import OnPolicyRunner
 
     env_id = "myoElbowPose1D6MFixed-v0"
-    entry = get_registered_task(env_id)
     pg_entry = env_registry.get(env_id)
     runner_cfg = pg_entry.runner_cfg
 
@@ -52,7 +76,6 @@ def test_playground_registry_and_rsl_rl_gpu_ppo_improves_return() -> None:
     vec_env = vecenv_wrapper.RslRlVecEnvWrapper(
         reaf_env,
         cfg=runner_cfg.vecenv_wrapper_cfg,
-        max_episode_length=entry.max_episode_steps,
     )
     vec_env.seed(42)
 
