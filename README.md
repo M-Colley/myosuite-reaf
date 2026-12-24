@@ -62,9 +62,7 @@ flowchart LR
 
 ## Installation
 
-Requires **Python 3.12–3.15** and [`uv`](https://docs.astral.sh/uv/) *(PyPI `reaf-sim==1.0.1` and `playground==1.0.1` currently cap metadata at `<3.15` / `<3.14` and `torch<2.14` until [`reaf-sim#17`](https://github.com/google-deepmind/reaf-sim/pull/17), [`mujoco_playground#393`](https://github.com/google-deepmind/mujoco_playground/pull/393), and [`tree#162`](https://github.com/google-deepmind/tree/pull/162) are released; Python 3.13 works out of the box today, and Python 3.15.2 is verified end-to-end across CPU, Warp CUDA graphs, and RSL-RL with `torch 2.15`)*.
-
-> **Note on `myo-sim` metadata:** `myo-sim==0.2.5` currently declares `mujoco>=3.4,<4` in its wheel metadata while `reaf-sim>=1.0.1` requires `mujoco[sysid]>=4.0.0`. [`pyproject.toml`](pyproject.toml) configures `[tool.uv] override-dependencies = ["mujoco[sysid]>=4.0.0"]` automatically so `uv` resolves MuJoCo 4 cleanly.
+Requires **Python 3.12–3.15** and [`uv`](https://docs.astral.sh/uv/). `reaf-sim>=1.1.1` and `playground>=1.1.1` support this Python range and `torch<2.16`. `myo-sim>=0.3.0` allows MuJoCo 4 (`mujoco<4.3`), so no dependency override is needed.
 
 ### Linux / Windows with NVIDIA CUDA GPU (Recommended)
 
@@ -73,10 +71,9 @@ git clone https://github.com/M-Colley/myosuite-reaf.git
 cd myosuite-reaf
 
 uv venv --python 3.13
-printf 'mujoco[sysid]>=4.0.0\n' > uv-overrides.txt
 # Install CUDA-enabled PyTorch first (adjust cu128 / cu132 for your driver), then myosuite-reaf:
 uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu132
-uv pip install -e ".[dev]" --override uv-overrides.txt
+uv pip install -e ".[dev]"
 ```
 
 ### CPU-Only (Linux / macOS / Windows)

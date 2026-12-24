@@ -34,10 +34,10 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    "reaf-sim>=1.0.1",
-    "playground[rl]>=1.0.1",
-    "myo-sim>=0.2.5",
-    "gymnasium>=1.0,<1.3",
+    "reaf-sim>=1.1.1",
+    "playground[rl]>=1.1.1",
+    "myo-sim>=0.3.0",
+    "gymnasium>=1.0,<2",
     "numpy>=2.1",
     "torch>=2.7.0,<2.16",
 ]
@@ -55,12 +55,6 @@ Issues = "https://github.com/M-Colley/myosuite-reaf/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-# myo-sim==0.2.5 pins mujoco>=3.4,<4 in package metadata even though its MJCF
-# assets, 3CC-r fatigue (TorchFatigueState), and JointCouplings work cleanly
-# on MuJoCo 4.x. Override until myo-sim widens its upper bound.
-[tool.uv]
-override-dependencies = ["mujoco[sysid]>=4.0.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
