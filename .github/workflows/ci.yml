@@ -38,10 +38,10 @@ jobs:
       - name: Lint and format check
         shell: bash
         run: |
-          uv run --no-sync ruff check src tests scripts
-          uv run --no-sync ruff format --check src tests scripts
+          uv run --no-sync ruff check src tests scripts studies
+          uv run --no-sync ruff format --check src tests scripts studies
 
       - name: Run CPU test suite
         shell: bash
         run: |
-          uv run --no-sync pytest -v -m "not cuda"
+          uv run --no-sync pytest -v -m "not cuda" tests studies
