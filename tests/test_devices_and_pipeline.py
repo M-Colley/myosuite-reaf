@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from functools import partial
+from pathlib import Path
 
 import mujoco
 import numpy as np
@@ -25,7 +26,12 @@ from myosuite_reaf import (
     make_reaf_env,
     sigmoid_excitation,
 )
-from myosuite_reaf.assets import build_elbow_spec, peak_isometric_force
+from myosuite_reaf.assets import (
+    build_elbow_spec,
+    build_leg_walk_spec,
+    build_torso_spec,
+    peak_isometric_force,
+)
 from myosuite_reaf.processors import ExcitationPipelineProcessor
 
 
@@ -255,3 +261,14 @@ def test_batched_warp_fatigue_masked_reset_preserves_unmasked_worlds() -> None:
     assert torch.allclose(mf_after[[0, 3]], torch.zeros_like(mf_after[[0, 3]]), atol=1e-7)
     assert torch.allclose(mf_after[[1, 2]], mf_before[[1, 2]], atol=1e-7)
     reaf_env.close()
+
+
+def test_model_builders_write_no_files(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Parallel processes used to fail on the cache files that they shared.
+    def refuse(path: Path, *args: object, **kwargs: object) -> None:
+        raise AssertionError(f"wrote to {path}")
+
+    monkeypatch.setattr(Path, "mkdir", refuse)
+    monkeypatch.setattr(Path, "write_text", refuse)
+    build_leg_walk_spec()
+    build_torso_spec()

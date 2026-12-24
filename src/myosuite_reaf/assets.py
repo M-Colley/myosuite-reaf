@@ -10,8 +10,6 @@ and MuJoCo 4.x.
 
 from __future__ import annotations
 
-import hashlib
-import tempfile
 import xml.etree.ElementTree as ET
 from collections.abc import Sequence
 from pathlib import Path
@@ -19,8 +17,6 @@ from pathlib import Path
 import mujoco
 import myo_sim
 import numpy as np
-
-_PATCH_DIR = Path(tempfile.gettempdir()) / "myosuite_reaf_assets"
 
 _HAND_TIP_SITES: tuple[tuple[str, tuple[float, float, float, float]], ...] = (
     ("THtip_r", (0.8, 0.0, 0.0, 0.8)),
@@ -33,20 +29,8 @@ _HAND_TIP_SITES: tuple[tuple[str, tuple[float, float, float, float]], ...] = (
 _REACH_WORKSPACE_CACHE: dict[tuple[object, ...], np.ndarray] = {}
 
 
-def _write_cached_xml(content: str, stem: str) -> Path:
-    """Write *content* atomically into a content-hashed temp XML file."""
-    _PATCH_DIR.mkdir(parents=True, exist_ok=True)
-    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()[:16]
-    dest = _PATCH_DIR / f"{stem}_{digest}.xml"
-    if not dest.exists():
-        tmp = dest.with_suffix(f".{digest}.tmp")
-        tmp.write_text(content, encoding="utf-8")
-        tmp.replace(dest)
-    return dest
-
-
-def _absolutize_scene_xml(scene_path: Path) -> Path:
-    """Return a cached copy of *scene_path* with absolute compiler/include/mesh paths."""
+def _absolutize_scene_xml(scene_path: Path) -> bytes:
+    """Return the XML of *scene_path* with absolute compiler/include/mesh paths."""
     tree = ET.parse(scene_path)
     root = tree.getroot()
     base = scene_path.parent
@@ -71,8 +55,7 @@ def _absolutize_scene_xml(scene_path: Path) -> Path:
                     pooled = (meshes_pool / Path(raw).name).resolve()
                     if pooled.exists():
                         elem.set("file", pooled.as_posix())
-    xml_bytes = ET.tostring(root, encoding="unicode")
-    return _write_cached_xml(xml_bytes, scene_path.stem)
+    return ET.tostring(root, encoding="utf-8")
 
 
 def peak_isometric_force(model: mujoco.MjModel) -> np.ndarray:
@@ -280,7 +263,8 @@ def build_torso_spec(*, exo: bool = False) -> mujoco.MjSpec:
     """Build articulated 210-muscle MyoTorso (or passive-exosuit variant) ``MjSpec``."""
     models_dir = myo_sim.MODELS_DIR.resolve()
     meshdir = models_dir.as_posix().rstrip("/") + "/"
-    scene_path = _absolutize_scene_xml(models_dir / "scene" / "myosuite_scene.xml").as_posix()
+    scene_path = models_dir / "scene" / "myosuite_scene.xml"
+    include = {scene_path.name: _absolutize_scene_xml(scene_path)}
     torso_assets = (models_dir / "torso" / "assets").as_posix()
     head_assets = (models_dir / "head" / "assets" / "myohead_simple_assets.xml").as_posix()
 
@@ -292,7 +276,7 @@ def build_torso_spec(*, exo: bool = False) -> mujoco.MjSpec:
   <include file="{torso_assets}/myotorso_abdomen_muscle.xml"/>
   <include file="{torso_assets}/myotorso_abdomen_tendon.xml"/>
   <include file="{head_assets}"/>
-  <include file="{scene_path}"/>
+  <include file="{scene_path.name}"/>
   <compiler meshdir="{meshdir}" texturedir="{meshdir}"/>
   <worldbody>
     <body name="Torso" pos="-0.025 0.1 0.9">
@@ -301,11 +285,11 @@ def build_torso_spec(*, exo: bool = False) -> mujoco.MjSpec:
   </worldbody>
 </mujoco>
 """
-        return mujoco.MjSpec.from_file(str(_write_cached_xml(xml_text, "myotorso")))
+        return mujoco.MjSpec.from_string(xml_text, include=include)
 
     meshes_dir = (models_dir / "meshes").as_posix()
     xml_text = f"""<mujoco model="MyoExoTorso">
-  <include file="{scene_path}"/>
+  <include file="{scene_path.name}"/>
   <include file="{torso_assets}/myotorso_assets.xml"/>
   <include file="{torso_assets}/myotorso_muscle.xml"/>
   <include file="{torso_assets}/myotorso_tendon.xml"/>
@@ -377,7 +361,7 @@ def build_torso_spec(*, exo: bool = False) -> mujoco.MjSpec:
   </tendon>
 </mujoco>
 """
-    return mujoco.MjSpec.from_file(str(_write_cached_xml(xml_text, "myotorso_exo")))
+    return mujoco.MjSpec.from_string(xml_text, include=include)
 
 
 def build_leg_walk_spec() -> mujoco.MjSpec:
@@ -386,24 +370,21 @@ def build_leg_walk_spec() -> mujoco.MjSpec:
     meshdir = models_dir.as_posix().rstrip("/") + "/"
     # The scene with the pedestal has its floor at z=-0.4, so the model would stand on a
     # cylinder of 1.05 m radius and fall off its edge.
-    scene_path = _absolutize_scene_xml(
-        models_dir / "scene" / "myosuite_scene_noPedestal.xml"
-    ).as_posix()
+    scene_path = models_dir / "scene" / "myosuite_scene_noPedestal.xml"
     rigid_torso_dir = (models_dir / "legacy" / "torso" / "assets").as_posix()
-    rigid_torso_assets_xml = _absolutize_scene_xml(
-        models_dir / "legacy" / "torso" / "assets" / "myotorso_rigid_assets.xml"
-    ).as_posix()
+    rigid_torso_assets = models_dir / "legacy" / "torso" / "assets" / "myotorso_rigid_assets.xml"
+    include = {path.name: _absolutize_scene_xml(path) for path in (scene_path, rigid_torso_assets)}
     leg_assets_dir = (models_dir / "leg" / "assets").as_posix()
 
     # Note: myo_sim==0.2.5's legacy myotorso_rigid_chain.xml still carries a stale
     # euler="0 0 -1.57" on <body name="torso">; wrapping it in <frame euler="0 0 1.57">
     # restores identity orientation inside root, matching MyoSuite's myolegs_with_torso.xml.
     xml_text = f"""<mujoco model="MyoSuite's MyoLeg">
-  <include file="{rigid_torso_assets_xml}"/>
+  <include file="{rigid_torso_assets.name}"/>
   <include file="{leg_assets_dir}/myolegs_tendon.xml"/>
   <include file="{leg_assets_dir}/myolegs_muscle.xml"/>
   <include file="{leg_assets_dir}/myolegs_assets.xml"/>
-  <include file="{scene_path}"/>
+  <include file="{scene_path.name}"/>
   <compiler meshdir="{meshdir}" texturedir="{meshdir}"/>
 
   <asset>
@@ -440,7 +421,7 @@ def build_leg_walk_spec() -> mujoco.MjSpec:
   </sensor>
 </mujoco>
 """
-    return mujoco.MjSpec.from_file(str(_write_cached_xml(xml_text, "myolegs_torso")))
+    return mujoco.MjSpec.from_string(xml_text, include=include)
 
 
 def compute_init_qpos(model: mujoco.MjModel, *, normalize_act: bool = True) -> np.ndarray:
