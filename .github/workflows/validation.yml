@@ -1,0 +1,71 @@
+name: MyoSuite validation
+
+# Pull requests use the MyoSuite commit of the last recorded validation. The weekly run
+# uses the current dev branch, so it fails when a change in MyoSuite is not ported yet.
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      myosuite_ref:
+        description: MyoSuite branch, tag or commit
+        default: dev
+  pull_request:
+    branches: [main]
+    paths: ["src/**", "scripts/validation/**", "pyproject.toml", ".github/workflows/validation.yml"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MYOSUITE_VALIDATED: f15e0003
+  MYOSUITE_REF: ${{ github.event_name == 'schedule' && 'dev' || inputs.myosuite_ref }}
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install myosuite-reaf
+        run: |
+          uv venv --python 3.13
+          uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+          uv pip install -e ".[dev]"
+
+      - name: Install MyoSuite with the same MuJoCo and myo-sim
+        env:
+          GIT_LFS_SKIP_SMUDGE: "1"
+        run: bash scripts/validation/install_reference.sh .venv-myosuite "${MYOSUITE_REF:-$MYOSUITE_VALIDATED}"
+
+      - name: Compare the interfaces
+        run: |
+          uv run --no-sync python scripts/check_myosuite_interface.py \
+            --myosuite-python .venv-myosuite/bin/python
+
+      - name: Compare the behaviour
+        run: |
+          uv run --no-sync python scripts/validation/run.py \
+            --reference-python .venv-myosuite/bin/python --out validation
+
+      - name: Summary
+        if: always()
+        run: cat validation/results.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: validation
+          path: |
+            validation/results.md
+            validation/results.csv
+            validation/details.json

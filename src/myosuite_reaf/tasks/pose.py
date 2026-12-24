@@ -39,6 +39,7 @@ from myosuite_reaf.devices import (
     SyncForwardDevice,
 )
 from myosuite_reaf.processors import ExcitationPipelineProcessor
+from myosuite_reaf.tasks.instability import guarded_task_layer
 
 _POSE_BONUS_FAR_MULTIPLIER: float = 1.5
 _POSE_FAR_THRESHOLD: float = 2.0 * math.pi
@@ -133,6 +134,7 @@ class PoseResetter(EnvironmentReset):
         weight_body_id: int | None = None,
         weight_geom_id: int | None = None,
         weight_range: tuple[float, float] | None = None,
+        min_inertia: float = 0.0,
         seed: int = 0,
     ) -> None:
         self._mj_model = mj_model
@@ -159,6 +161,7 @@ class PoseResetter(EnvironmentReset):
         self._weight_body_id = weight_body_id
         self._weight_geom_id = weight_geom_id
         self._weight_range = weight_range
+        self._min_inertia = min_inertia
         self._seed = int(seed)
         self._rng: torch.Generator | None = None
         self._override: dict[str, Any] | None = None
@@ -219,6 +222,14 @@ class PoseResetter(EnvironmentReset):
                 radii = (0.01 + 2.5 * weights / 100.0).to(dtype=model.geom_size.dtype)
                 model.geom_size[:, gid, 0] = torch.where(
                     env_mask, radii, model.geom_size[:, gid, 0]
+                )
+                model.geom_rbound[:, gid] = torch.where(env_mask, radii, model.geom_rbound[:, gid])
+                # Solid sphere, with the lower bound the MuJoCo compiler applies.
+                inertia = (0.4 * weights * radii**2).clamp(min=self._min_inertia)
+                model.body_inertia[:, bid] = torch.where(
+                    env_mask.unsqueeze(1),
+                    inertia.to(dtype=model.body_inertia.dtype).unsqueeze(1),
+                    model.body_inertia[:, bid],
                 )
 
         n_pose = self._target_state.n_pose_jnts
@@ -469,11 +480,11 @@ def build_pose_env_config(
         ),
         "kinematics": flat_scene.Component(
             KinematicsDevice,
-            measurements=("qpos", "qvel", "site_xpos"),
+            measurements=("qpos", "qvel", "site_xpos", "diverged"),
         ),
     }
 
-    task_layer = flat_scene.TaskLayer(
+    task_layer = guarded_task_layer(
         command_processors={
             "excitation_pipeline": flat_scene.Component(
                 ExcitationPipelineProcessor,
@@ -515,6 +526,7 @@ def build_pose_env_config(
         weight_body_id=weight_bid,
         weight_geom_id=weight_gid,
         weight_range=task.weight_range,
+        min_inertia=float(mj_spec.compiler.boundinertia),
         seed=cfg.seed,
     )
 
