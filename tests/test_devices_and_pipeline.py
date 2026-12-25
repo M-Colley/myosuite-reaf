@@ -19,6 +19,7 @@ from myosuite_reaf import (
     LowPassStage,
     MotorNoiseCfg,
     MotorNoiseSpec,
+    SarcopeniaSpec,
     StageOrderWarning,
     apply_motor_noise,
     make_env,
@@ -209,6 +210,13 @@ def test_sarcopenia_halves_peak_isometric_force_including_auto_force_muscles() -
     assert np.all(fw_sarc > 0.0)
     base_walk.close()
     sarc_walk.close()
+
+
+def test_a_second_sarcopenia_spec_is_rejected() -> None:
+    with pytest.raises(ValueError, match="Sarcopenia is already applied"):
+        EnvConfig(features=(SarcopeniaSpec(), SarcopeniaSpec(0.75)))
+    with pytest.raises(ValueError, match="Sarcopenia is already applied"):
+        make_env("myoSarcElbowPose1D6MFixed-v0", features=(SarcopeniaSpec(0.75),))
 
 
 def test_lowpass_stage_filters_excitations_and_resets_per_world() -> None:
