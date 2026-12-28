@@ -1,6 +1,6 @@
 # Policy transfer study
 
-Trains policies in `myosuite-reaf` and in MyoSuite and tests every policy in both. The question, conditions and decision rules are in [PROTOCOL.md](PROTOCOL.md). This folder is study code. The library in `src` does not import it.
+Trains policies in `myosuite-reaf` and in MyoSuite and tests every policy in both. The question, conditions and decision rules are in [PROTOCOL.md](PROTOCOL.md). The results are in [RESULTS.md](RESULTS.md). This folder is study code. The library in `src` does not import it.
 
 | File | Purpose |
 | :--- | :--- |
