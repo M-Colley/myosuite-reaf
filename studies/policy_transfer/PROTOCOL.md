@@ -69,4 +69,4 @@ Short timing runs with a separate seed (0) preceded this change. No policy of th
 
 ## Changes after the first run
 
-None.
+No task, seed, setting or decision rule changed. One training crashed: walking, `myosuite-reaf`, seed 3, at iteration 1147 with CUDA error 719. It was repeated from the start with the same seed, as planned. The repeat was completed and is used in the results. The per-seed and per-episode comparisons in the report were added after the results were known and are descriptive.
