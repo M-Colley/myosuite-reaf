@@ -43,3 +43,16 @@ python studies/policy_transfer/run.py --out policy_transfer_runs \
 Start the same command again after an interruption. Finished policies and evaluations are kept.
 
 If one process does not use the GPU fully, two processes with different tasks can run at the same time in the same output folder, for example `--stage train --tasks myoLegWalk-v0` and `--stage train` with the other five tasks. Run `--stage evaluate` afterwards.
+
+## Follow-up: walking training
+
+[PROTOCOL_WALKING.md](PROTOCOL_WALKING.md) describes a follow-up with 15 new walking policies per simulator. It uses the same scripts and a separate output folder. `compare_walking.py` runs the test and additionally needs `statsmodels`.
+
+```bash
+python studies/policy_transfer/run.py --out walking_runs --tasks myoLegWalk-v0 --seeds $(seq 6 20) \
+  --reaf-python .venv-reaf/bin/python \
+  --myosuite-python .venv-myosuite/bin/python \
+  --myosuite-mj4-python .venv-myosuite-mj4/bin/python
+.venv-myosuite/bin/python studies/policy_transfer/analyse.py walking_runs --out studies/policy_transfer/results_walking
+.venv-myosuite/bin/python studies/policy_transfer/compare_walking.py studies/policy_transfer/results_walking/scores.csv
+```
