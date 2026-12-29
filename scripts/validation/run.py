@@ -274,9 +274,12 @@ def main() -> int:
         print(f"running {name}", flush=True)
         run_side(python, side, name, env_ids, args)
 
+    info = {name: versions(python) for name, (python, _) in setups.items()}
     pairs = {"porting": ("reaf", "reference"), "myo-sim": ("ms_assets", "reference")}
     pairs["MuJoCo"] = ("ms_native", "ms_assets")
-    pairs["myo-sim and MuJoCo"] = ("ms_native", "reference")
+    # Since MyoSuite 3.2.0, both setups use the same myo-sim, so only MuJoCo differs.
+    same_assets = info.get("ms_native", {}).get("myo-sim") == info["reference"].get("myo-sim")
+    pairs["MuJoCo" if same_assets else "myo-sim and MuJoCo"] = ("ms_native", "reference")
     results = {}
     for env_id in env_ids:
         data = {n: pickle.loads((args.out / n / f"{env_id}.pkl").read_bytes()) for n in setups}
@@ -297,7 +300,6 @@ def main() -> int:
             "coverage": coverage(data["reference"], episodes),
             "comparisons": comparisons,
         }
-    info = {name: versions(python) for name, (python, _) in setups.items()}
     (args.out / "details.json").write_text(json.dumps({"setups": info, "results": results}))
     text = report(results, info)
     (args.out / "results.md").write_text(text, encoding="utf-8")
