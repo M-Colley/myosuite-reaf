@@ -3,7 +3,7 @@
 #
 #   bash scripts/validation/install_reference.sh TARGET_VENV [MYOSUITE_REF]
 #
-# MyoSuite pins MuJoCo 3 and another myo-sim, so both pins are overridden.
+# MyoSuite requires MuJoCo 3 and one exact myo-sim, so both are overridden.
 set -euo pipefail
 target=$1
 ref=${2:-dev}

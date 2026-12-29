@@ -249,7 +249,7 @@ python scripts/check_myosuite_interface.py --myosuite-python <python of a MyoSui
 
 `scripts/validation` replays the same states and actions in MyoSuite and in this package, for all 59 environments. It compares observations, rewards, terminations, resets and muscle conditions. The [protocol](docs/VALIDATION_PROTOCOL.md) with the tolerances was fixed before the first run.
 
-Result against MyoSuite `dev` (`f15e0003`) on 2026-12-24, on the CPU with MuJoCo 4.2.0 and `myo-sim` 0.3.0 in both packages ([full table](docs/validation/results.md)):
+Result against MyoSuite 3.2.0 on 2026-12-29, on the CPU with MuJoCo 4.2.0 and `myo-sim` 0.3.0 in both packages ([full table](docs/validation/results.md)):
 
 - 58 environments pass. The largest error is 0.18 of the tolerance.
 - `myoFatiFingerPoseRandom-v0` exceeds the observation tolerance in 1 of 338 steps, by a factor of 2.1. The cause is `float32` rounding of the muscle controls. MyoSuite gives the same output when it receives the rounded controls.
@@ -259,7 +259,7 @@ Result against MyoSuite `dev` (`f15e0003`) on 2026-12-24, on the CPU with MuJoCo
 The weekly workflow `validation.yml` repeats the comparison with the current MyoSuite `dev` branch. It fails when MyoSuite changed and this package did not. To run it locally:
 
 ```bash
-bash scripts/validation/install_reference.sh .venv-myosuite dev
+bash scripts/validation/install_reference.sh .venv-myosuite v3.2.0
 python scripts/validation/run.py --reference-python .venv-myosuite/bin/python --out validation
 ```
 

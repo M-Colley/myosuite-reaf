@@ -1,6 +1,6 @@
 name: MyoSuite validation
 
-# Pull requests use the MyoSuite commit of the last recorded validation. The weekly run
+# Pull requests use the MyoSuite version of the last recorded validation. The weekly run
 # uses the current dev branch, so it fails when a change in MyoSuite is not ported yet.
 on:
   schedule:
@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 env:
-  MYOSUITE_VALIDATED: f15e0003
+  MYOSUITE_VALIDATED: v3.2.0
   MYOSUITE_REF: ${{ github.event_name == 'schedule' && 'dev' || inputs.myosuite_ref }}
 
 jobs:

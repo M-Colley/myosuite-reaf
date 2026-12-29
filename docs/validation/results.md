@@ -1,9 +1,8 @@
 58 of 59 environments pass, 1 exceed the tolerance through float32 rounding of the controls, 0 fail.
 
-- `reference`: mujoco 4.2.0, myo-sim 0.3.0, myosuite 3.1.0 f15e0003, numpy 2.5.5
-- `reaf`: mujoco 4.2.0, myo-sim 0.3.0, reaf-sim 1.1.1, torch 2.15.0, numpy 2.5.5
-- `ms_assets`: mujoco 4.2.0, myo-sim 0.2.5, myosuite 3.1.0, numpy 2.5.5
-- `ms_native`: mujoco 3.17.0, myo-sim 0.2.5, myosuite 3.1.0, numpy 2.5.5
+- `reference`: mujoco 4.2.0, myo-sim 0.3.0, myosuite 3.2.0 bb27f808, numpy 2.6.0
+- `reaf`: mujoco 4.2.0, myo-sim 0.3.0, reaf-sim 1.1.1, torch 2.15.0+cpu, numpy 2.6.0
+- `ms_native`: mujoco 3.17.0, myo-sim 0.3.0, myosuite 3.2.0, numpy 2.6.0
 
 Largest error in units of the tolerance (at most 1 passes).
 
@@ -69,135 +68,7 @@ Largest error in units of the tolerance (at most 1 passes).
 | `myoTorsoExoPoseFixed-v0` | pass | 0.0073 | 0.0079 | 0.0073 | 0 | 0 | 0.0028 | 10 / 90 |
 | `myoTorsoPoseFixed-v0` | pass | 0.0079 | 0.0076 | 0.012 | 0 | 0 | 0 | 10 / 80 |
 
-### Effect of the version: myo-sim
-
-| Environment | observation | state | reward | flags | divergence | resets | qpos error, step 20 |
-|---|---|---|---|---|---|---|---|
-| `motorFingerPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `motorFingerPoseRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.001 | 0.0e+00 |
-| `motorFingerReachFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `motorFingerReachRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.0017 | 0.0e+00 |
-| `myoArmReachFixed-v0` | 1.3e+03 | 2e+02 | 12 | 0 | 0 | 0 | 4.1e-03 |
-| `myoArmReachRandom-v0` | 5.2e+02 | 2.3e+02 | 11 | 0 | 0 | 0.0017 | 7.5e-03 |
-| `myoElbowPose1D6MExoFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0.01 | 0.0e+00 |
-| `myoElbowPose1D6MExoRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.001 | 0.0e+00 |
-| `myoElbowPose1D6MFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0.01 | 0.0e+00 |
-| `myoElbowPose1D6MRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.0033 | 0.0e+00 |
-| `myoFatiArmReachFixed-v0` | 3.1e+02 | 2.5e+02 | 18 | 0 | 0 | 8.8e-07 | 1.7e-02 |
-| `myoFatiArmReachRandom-v0` | 2.7e+02 | 1.9e+02 | 10 | 0 | 0 | 0.0017 | 1.1e-02 |
-| `myoFatiElbowPose1D6MExoFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0.01 | 0.0e+00 |
-| `myoFatiElbowPose1D6MExoRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.001 | 0.0e+00 |
-| `myoFatiElbowPose1D6MFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0.01 | 0.0e+00 |
-| `myoFatiElbowPose1D6MRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.0033 | 0.0e+00 |
-| `myoFatiFingerPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 8.3e-05 | 0.0e+00 |
-| `myoFatiFingerPoseRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.001 | 0.0e+00 |
-| `myoFatiFingerReachFixed-v0` | 0 | 0 | 0 | 0 | 0 | 8.3e-05 | 0.0e+00 |
-| `myoFatiFingerReachRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.0017 | 0.0e+00 |
-| `myoFatiHandPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 1.4e-06 | 0.0e+00 |
-| `myoFatiHandPoseRandom-v0` | 0 | 0 | 0 | 0 | 0 | 1.1e-05 | 0.0e+00 |
-| `myoFatiHandReachFixed-v0` | 0 | 0 | 0 | 0 | 0 | 1.4e-06 | 0.0e+00 |
-| `myoFatiHandReachRandom-v0` | 0 | 0 | 0 | 0 | 0 | 8.3e-05 | 0.0e+00 |
-| `myoFatiLegWalk-v0` | 0 | 0 | 0 | 0 | 0 | 3.5e-07 | 0.0e+00 |
-| `myoFatiTorsoExoPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 4.8e-08 | 0.0e+00 |
-| `myoFatiTorsoPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 4.8e-08 | 0.0e+00 |
-| `myoFingerPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoFingerPoseRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.001 | 0.0e+00 |
-| `myoFingerReachFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoFingerReachRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.0017 | 0.0e+00 |
-| `myoHandPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoHandPoseRandom-v0` | 0 | 0 | 0 | 0 | 0 | 1.1e-05 | 0.0e+00 |
-| `myoHandReachFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoHandReachRandom-v0` | 0 | 0 | 0 | 0 | 0 | 8.3e-05 | 0.0e+00 |
-| `myoLegWalk-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoReafHandPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoReafHandPoseRandom-v0` | 0 | 0 | 0 | 0 | 0 | 1.1e-05 | 0.0e+00 |
-| `myoReafHandReachFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoReafHandReachRandom-v0` | 0 | 0 | 0 | 0 | 0 | 8.3e-05 | 0.0e+00 |
-| `myoSarcArmReachFixed-v0` | 4.5e+02 | 1.4e+02 | 5.2 | 0 | 0 | 0 | 7.4e-03 |
-| `myoSarcArmReachRandom-v0` | 9e+02 | 1.9e+02 | 8.1 | 0 | 0 | 0.0017 | 2.9e-03 |
-| `myoSarcElbowPose1D6MExoFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0.01 | 0.0e+00 |
-| `myoSarcElbowPose1D6MExoRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.001 | 0.0e+00 |
-| `myoSarcElbowPose1D6MFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0.01 | 0.0e+00 |
-| `myoSarcElbowPose1D6MRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.0033 | 0.0e+00 |
-| `myoSarcFingerPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoSarcFingerPoseRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.001 | 0.0e+00 |
-| `myoSarcFingerReachFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoSarcFingerReachRandom-v0` | 0 | 0 | 0 | 0 | 0 | 0.0017 | 0.0e+00 |
-| `myoSarcHandPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoSarcHandPoseRandom-v0` | 0 | 0 | 0 | 0 | 0 | 1.1e-05 | 0.0e+00 |
-| `myoSarcHandReachFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoSarcHandReachRandom-v0` | 0 | 0 | 0 | 0 | 0 | 8.3e-05 | 0.0e+00 |
-| `myoSarcLegWalk-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoSarcTorsoExoPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoSarcTorsoPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoTorsoExoPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-| `myoTorsoPoseFixed-v0` | 0 | 0 | 0 | 0 | 0 | 0 | 0.0e+00 |
-
 ### Effect of the version: MuJoCo
-
-| Environment | observation | state | reward | flags | divergence | resets | qpos error, step 20 |
-|---|---|---|---|---|---|---|---|
-| `motorFingerPoseFixed-v0` | 0 | 1.1e-11 | 1e-11 | 0 | 0 | 0 | 1.1e-15 |
-| `motorFingerPoseRandom-v0` | 0 | 1.5e-11 | 1.7e-11 | 0 | 0 | 0.001 | 3.3e-16 |
-| `motorFingerReachFixed-v0` | 0 | 1.1e-11 | 1.3e-11 | 0 | 0 | 0 | 3.3e-16 |
-| `motorFingerReachRandom-v0` | 0 | 1.1e-11 | 1.3e-11 | 0 | 0 | 0.0017 | 3.1e-16 |
-| `myoArmReachFixed-v0` | 1.3e+03 | 2e+02 | 12 | 0 | 0 | 0 | 4.1e-03 |
-| `myoArmReachRandom-v0` | 5.2e+02 | 2.3e+02 | 11 | 0 | 0 | 0.0017 | 7.5e-03 |
-| `myoElbowPose1D6MExoFixed-v0` | 0 | 1.4e-11 | 3.4e-11 | 0 | 0 | 0.01 | 2.2e-16 |
-| `myoElbowPose1D6MExoRandom-v0` | 0 | 1.1e-11 | 1.5e-11 | 0 | 0 | 0.001 | 1.5e-15 |
-| `myoElbowPose1D6MFixed-v0` | 0 | 1.9e-11 | 3.4e-11 | 0 | 0 | 0.01 | 8.9e-16 |
-| `myoElbowPose1D6MRandom-v0` | 0 | 1e-11 | 2.2e-11 | 0 | 0 | 0.0033 | 2.2e-16 |
-| `myoFatiArmReachFixed-v0` | 3.1e+02 | 2.5e+02 | 18 | 0 | 0 | 8.8e-07 | 1.7e-02 |
-| `myoFatiArmReachRandom-v0` | 2.7e+02 | 1.9e+02 | 10 | 0 | 0 | 0.0017 | 1.1e-02 |
-| `myoFatiElbowPose1D6MExoFixed-v0` | 0 | 1.9e-11 | 4.1e-11 | 0 | 0 | 0.01 | 1.6e-15 |
-| `myoFatiElbowPose1D6MExoRandom-v0` | 0 | 1.5e-11 | 3.4e-11 | 0 | 0 | 0.001 | 4.7e-16 |
-| `myoFatiElbowPose1D6MFixed-v0` | 0 | 2e-11 | 4.3e-11 | 0 | 0 | 0.01 | 6.7e-16 |
-| `myoFatiElbowPose1D6MRandom-v0` | 0 | 1.9e-11 | 3e-11 | 0 | 0 | 0.0033 | 2.2e-16 |
-| `myoFatiFingerPoseFixed-v0` | 0 | 5.9e-10 | 5.6e-10 | 0 | 0 | 8.3e-05 | 3.3e-13 |
-| `myoFatiFingerPoseRandom-v0` | 0 | 2.2e-07 | 2.1e-08 | 0 | 0 | 0.001 | 1.9e-13 |
-| `myoFatiFingerReachFixed-v0` | 4.6e-05 | 5.2e-10 | 9e-11 | 0 | 0 | 8.3e-05 | 5.6e-14 |
-| `myoFatiFingerReachRandom-v0` | 0 | 5.1e-10 | 1.4e-10 | 0 | 0 | 0.0017 | 2.6e-11 |
-| `myoFatiHandPoseFixed-v0` | 0 | 2.6e-10 | 3.1e-11 | 0 | 0 | 1.4e-06 | 1.0e-14 |
-| `myoFatiHandPoseRandom-v0` | 0 | 1.4e-10 | 4.3e-11 | 0 | 0 | 1.1e-05 | 9.5e-15 |
-| `myoFatiHandReachFixed-v0` | 2.2e-11 | 1.9e-10 | 2.2e-11 | 0 | 0 | 1.4e-06 | 4.4e-15 |
-| `myoFatiHandReachRandom-v0` | 2.2e-11 | 2.9e-10 | 2.8e-11 | 0 | 0 | 8.3e-05 | 3.4e-15 |
-| `myoFatiLegWalk-v0` | 7.3e+04 | 2.8e+03 | 6.1e+02 | 0 | 0 | 3.5e-07 | 1.3e-14 |
-| `myoFatiTorsoExoPoseFixed-v0` | 0 | 5.2e-11 | 1.8e-11 | 0 | 0 | 4.8e-08 | 5.6e-16 |
-| `myoFatiTorsoPoseFixed-v0` | 2.2e-11 | 4.1e-11 | 1.7e-11 | 0 | 0 | 4.8e-08 | 3.9e-16 |
-| `myoFingerPoseFixed-v0` | 0 | 1.1e-09 | 4.9e-10 | 0 | 0 | 0 | 2.8e-14 |
-| `myoFingerPoseRandom-v0` | 0 | 9.6e-10 | 3.8e-10 | 0 | 0 | 0.001 | 2.4e-12 |
-| `myoFingerReachFixed-v0` | 0 | 1.7e-09 | 1.4e-10 | 0 | 0 | 0 | 6.6e-15 |
-| `myoFingerReachRandom-v0` | 0 | 1.4e-09 | 1.1e-10 | 0 | 0 | 0.0017 | 1.1e-14 |
-| `myoHandPoseFixed-v0` | 0 | 1.9e-10 | 5.5e-11 | 0 | 0 | 0 | 4.1e-15 |
-| `myoHandPoseRandom-v0` | 0 | 1.2e-10 | 4e-11 | 0 | 0 | 1.1e-05 | 6.0e-15 |
-| `myoHandReachFixed-v0` | 2.2e-11 | 1.3e-10 | 3.4e-11 | 0 | 0 | 0 | 7.4e-15 |
-| `myoHandReachRandom-v0` | 2.2e-11 | 3.6e-10 | 5.5e-11 | 0 | 0 | 8.3e-05 | 2.7e-14 |
-| `myoLegWalk-v0` | 8e+04 | 3.6e+03 | 1.2e+03 | 0 | 0 | 0 | 1.9e-14 |
-| `myoReafHandPoseFixed-v0` | 0 | 1.7e-10 | 4.1e-11 | 0 | 0 | 0 | 5.8e-15 |
-| `myoReafHandPoseRandom-v0` | 0 | 1.4e-10 | 4.2e-11 | 0 | 0 | 1.1e-05 | 8.0e-15 |
-| `myoReafHandReachFixed-v0` | 2.2e-11 | 1.7e-10 | 4.4e-11 | 0 | 0 | 0 | 3.8e-15 |
-| `myoReafHandReachRandom-v0` | 2.2e-11 | 2.6e-10 | 3.7e-11 | 0 | 0 | 8.3e-05 | 6.7e-15 |
-| `myoSarcArmReachFixed-v0` | 4.5e+02 | 1.4e+02 | 5.2 | 0 | 0 | 0 | 7.4e-03 |
-| `myoSarcArmReachRandom-v0` | 9.1e+02 | 1.9e+02 | 8.1 | 0 | 0 | 0.0017 | 2.9e-03 |
-| `myoSarcElbowPose1D6MExoFixed-v0` | 0 | 1.2e-11 | 1.7e-11 | 0 | 0 | 0.01 | 4.4e-16 |
-| `myoSarcElbowPose1D6MExoRandom-v0` | 0 | 9.2e-12 | 1.4e-11 | 0 | 0 | 0.001 | 7.8e-16 |
-| `myoSarcElbowPose1D6MFixed-v0` | 0 | 1.4e-11 | 2e-11 | 0 | 0 | 0.01 | 6.7e-16 |
-| `myoSarcElbowPose1D6MRandom-v0` | 0 | 1.1e-11 | 2.1e-11 | 0 | 0 | 0.0033 | 0.0e+00 |
-| `myoSarcFingerPoseFixed-v0` | 0 | 2.3e-10 | 8.2e-11 | 0 | 0 | 0 | 1.8e-15 |
-| `myoSarcFingerPoseRandom-v0` | 0 | 2.1e-10 | 8.6e-11 | 0 | 0 | 0.001 | 1.1e-15 |
-| `myoSarcFingerReachFixed-v0` | 0 | 2.8e-10 | 5.7e-11 | 0 | 0 | 0 | 3.3e-15 |
-| `myoSarcFingerReachRandom-v0` | 0 | 1.2e-10 | 3.5e-11 | 0 | 0 | 0.0017 | 2.4e-15 |
-| `myoSarcHandPoseFixed-v0` | 0 | 2.1e-10 | 3.3e-11 | 0 | 0 | 0 | 2.2e-15 |
-| `myoSarcHandPoseRandom-v0` | 0 | 1.3e-10 | 2.9e-11 | 0 | 0 | 1.1e-05 | 4.0e-15 |
-| `myoSarcHandReachFixed-v0` | 2.2e-11 | 2.3e-10 | 3.1e-11 | 0 | 0 | 0 | 3.1e-15 |
-| `myoSarcHandReachRandom-v0` | 2.2e-11 | 1.1e-10 | 3.8e-11 | 0 | 0 | 8.3e-05 | 3.0e-15 |
-| `myoSarcLegWalk-v0` | 1.2e+05 | 1.7e+03 | 4.4e+02 | 0 | 0 | 0 | 1.3e-14 |
-| `myoSarcTorsoExoPoseFixed-v0` | 0 | 7.1e-11 | 1.7e-11 | 0 | 0 | 0 | 6.7e-16 |
-| `myoSarcTorsoPoseFixed-v0` | 0 | 5.3e-11 | 1.6e-11 | 0 | 0 | 0 | 9.0e-17 |
-| `myoTorsoExoPoseFixed-v0` | 0 | 6e-11 | 1.9e-11 | 0 | 0 | 0 | 5.6e-16 |
-| `myoTorsoPoseFixed-v0` | 0 | 4.3e-11 | 1.6e-11 | 0 | 0 | 0 | 4.8e-16 |
-
-### Effect of the version: myo-sim and MuJoCo
 
 | Environment | observation | state | reward | flags | divergence | resets | qpos error, step 20 |
 |---|---|---|---|---|---|---|---|
