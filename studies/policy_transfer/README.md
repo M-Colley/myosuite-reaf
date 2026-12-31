@@ -46,7 +46,7 @@ If one process does not use the GPU fully, two processes with different tasks ca
 
 ## Follow-up: walking training
 
-[PROTOCOL_WALKING.md](PROTOCOL_WALKING.md) describes a follow-up with 15 new walking policies per simulator. It uses the same scripts and a separate output folder. `compare_walking.py` runs the test and additionally needs `statsmodels`.
+[PROTOCOL_WALKING.md](PROTOCOL_WALKING.md) describes a follow-up with 15 new walking policies per simulator. The results are in [RESULTS_WALKING.md](RESULTS_WALKING.md). It uses the same scripts and a separate output folder. `compare_walking.py` runs the test and additionally needs `statsmodels`.
 
 ```bash
 python studies/policy_transfer/run.py --out walking_runs --tasks myoLegWalk-v0 --seeds $(seq 6 20) \
