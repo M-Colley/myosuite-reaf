@@ -1,0 +1,10 @@
+{
+  "policies_per_simulator":15,
+  "failed_reaf":3,
+  "failed_myosuite":4,
+  "difference":-0.0666666667,
+  "ci_low":-0.3507502585,
+  "ci_high":0.2304822718,
+  "p":0.8555355519,
+  "statement":"no difference shown"
+}

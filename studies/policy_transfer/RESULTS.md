@@ -33,7 +33,7 @@ The MuJoCo version changes no success flag. The three changed episodes therefore
 
 Walking policies from `myosuite-reaf` have a mean success rate of 0.600, and those from MyoSuite 0.986. Both values are the same in both packages, so the difference arises during training. Three of the five `myosuite-reaf` policies succeed in every episode. The policies of seeds 1 and 3 fail in every episode. They never fall, but they leave the permitted speed range at least once in the last second of every episode. Seed 3 is the repeated run, and seed 1 shows the same pattern without a crash.
 
-The study was not designed to compare the training success of the simulators. Two failures in five seeds do not show that walking policies train worse in `myosuite-reaf`. More seeds are needed for this question.
+The study was not designed to compare the training success of the simulators. Two failures in five seeds do not show that walking policies train worse in `myosuite-reaf`. A [follow-up](RESULTS_WALKING.md) with 15 new policies per simulator shows no difference.
 
 ## Limits
 
