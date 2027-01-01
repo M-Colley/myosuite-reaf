@@ -168,6 +168,8 @@ python scripts/train_rsl_rl.py --env myoElbowPose1D6MRandom-v0 --num-envs 512 --
 python scripts/train_rsl_rl.py --env myoHandReachRandom-v0 --num-envs 2048 --iterations 300
 ```
 
+**Use many seeds for walking.** After 3000 iterations with equal PPO settings, 5 of 20 `myoLegWalk-v0` policies from this package and 4 of 20 from MyoSuite had a success rate below 50 % ([results](studies/policy_transfer/RESULTS_WALKING.md)). With this failure rate, three training runs of one method include at least one failed policy in about half of the cases. Report the success rate of each seed.
+
 ---
 
 ## Registered Environments (21 Base Tasks / 59 Total Variants)
@@ -264,6 +266,8 @@ python scripts/validation/run.py --reference-python .venv-myosuite/bin/python --
 ```
 
 The comparison runs on the CPU. The tests marked `cuda` compare the CPU with the GPU.
+
+**Trained policies transfer in both directions.** In six tasks with five policies per simulator, the mean success rate in the other package differs by at most 0.4 percentage points ([results](studies/policy_transfer/RESULTS.md)). The muscle condition variants were not part of this study.
 
 `reaf-sim` and `playground` limit `torch` to versions below 2.16 and `warp-lang` to versions below 1.20.1.
 
